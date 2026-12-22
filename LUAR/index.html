@@ -89,16 +89,11 @@
           </li>
           <li class="step">
             <span class="step__num">02</span>
-            <h3 data-i18n="process.s2.title">Տեմպերացում</h3>
-            <p data-i18n="process.s2.text"></p>
-          </li>
-          <li class="step">
-            <span class="step__num">03</span>
             <h3 data-i18n="process.s3.title">Ձեռքի աշխատանք</h3>
             <p data-i18n="process.s3.text"></p>
           </li>
           <li class="step">
-            <span class="step__num">04</span>
+            <span class="step__num">03</span>
             <h3 data-i18n="process.s4.title">Փաթեթավորում</h3>
             <p data-i18n="process.s4.text"></p>
           </li>
@@ -116,6 +111,7 @@
           <button type="button" class="filter is-active" data-filter="all" data-i18n="filter.all">Բոլորը</button>
           <button type="button" class="filter" data-filter="strawberries" data-i18n="filter.strawberries">Շոկոլադապատ ելակներ</button>
           <button type="button" class="filter" data-filter="candies" data-i18n="filter.candies">Ձեռագործ կոնֆետներ</button>
+          <button type="button" class="filter" data-filter="madeleines" data-i18n="filter.madeleines">Ֆրանսիական մադլեններ</button>
         </div>
 
         <div class="grid" id="productGrid"><!-- լրացվում է js/main.js-ով՝ js/products.js-ի տվյալներից --></div>
@@ -227,6 +223,28 @@
       <p class="footer__copy">© <span id="year"></span> LUAR · <span data-i18n="footer.rights">Բոլոր իրավունքները պաշտպանված են</span></p>
     </div>
   </footer>
+
+  <!-- ============ PRODUCT MODAL (բացվում է նկարի վրա կրկնակի սեղմելիս) ============ -->
+  <div class="modal" id="productModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="modal__box">
+      <button type="button" class="modal__close" data-modal-close data-i18n-label="modal.close" aria-label="Փակել">✕</button>
+      <div class="modal__gallery">
+        <div class="modal__stage">
+          <img id="modalImage" alt="">
+          <button type="button" class="modal__nav modal__nav--prev" data-step="-1" data-i18n-label="modal.prev" aria-label="Նախորդ նկարը">‹</button>
+          <button type="button" class="modal__nav modal__nav--next" data-step="1" data-i18n-label="modal.next" aria-label="Հաջորդ նկարը">›</button>
+        </div>
+        <div class="modal__thumbs" id="modalThumbs"></div>
+      </div>
+      <div class="modal__info">
+        <span class="badge" id="modalBadge"></span>
+        <h3 class="modal__title" id="modalTitle"></h3>
+        <p class="modal__desc" id="modalDesc"></p>
+        <p class="modal__price" id="modalPrice"></p>
+        <button type="button" class="btn btn--dark" id="modalAdd"></button>
+      </div>
+    </div>
+  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

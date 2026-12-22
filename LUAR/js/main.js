@@ -42,11 +42,13 @@ const CONFIG = {
     document.documentElement.lang = lang;
     document.title = t("meta.title");
     $$("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    $$("[data-i18n-label]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.i18nLabel)));
     $$(".lang button").forEach((b) => b.classList.toggle("is-active", b.dataset.lang === lang));
     renderProducts();
     renderPicker();
     updateTotal();
     clearErrors();
+    if (modal.product) renderModal();
   }
 
   /* ---------- Contacts ---------- */
@@ -66,12 +68,14 @@ const CONFIG = {
   /* ---------- Products ---------- */
   function renderProducts() {
     const grid = $("#productGrid");
-    const list = PRODUCTS.filter((p) => filter === "all" || p.category === filter);
+    const list = PRODUCTS.filter((p) => filter === "all" || categoriesOf(p).includes(filter));
     grid.innerHTML = list.map((p, i) => `
       <article class="card" style="animation-delay:${i * 60}ms">
-        <div class="card__media">
-          <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name[lang])}" loading="lazy">
+        <div class="card__media" data-open="${p.id}" title="${escapeHtml(t("shop.hint"))}">
+          <img src="${escapeHtml(p.images[0])}" alt="${escapeHtml(p.name[lang])}" loading="lazy" draggable="false">
           <span class="badge badge--${p.status}">${escapeHtml(t("status." + p.status))}</span>
+          <span class="card__count">⧉ ${p.images.length}</span>
+          <span class="card__hint">${escapeHtml(t("shop.hint"))}</span>
         </div>
         <div class="card__body">
           <h3 class="card__title">${escapeHtml(p.name[lang])}</h3>
@@ -90,7 +94,7 @@ const CONFIG = {
   function renderPicker() {
     $("#orderItems").innerHTML = PRODUCTS.map((p) => `
       <div class="picker__item${cart[p.id] ? " is-selected" : ""}" data-id="${p.id}">
-        <img src="${escapeHtml(p.image)}" alt="">
+        <img src="${escapeHtml(p.images[0])}" alt="">
         <span class="picker__name">${escapeHtml(p.name[lang])}
           <small>${fmt(p.price)} / ${escapeHtml(p.unit[lang])}</small></span>
         <span class="qty">
@@ -114,7 +118,63 @@ const CONFIG = {
       btn.classList.toggle("is-added", q > 0);
       btn.textContent = q ? t("shop.added") : t("shop.add");
     }
+    if (modal.product && modal.product.id === id) renderModalAdd();
     updateTotal();
+  }
+
+  function categoriesOf(p) {
+    return Array.isArray(p.category) ? p.category : [p.category];
+  }
+
+  /* ---------- Product modal (կրկնակի սեղմում նկարի վրա) ---------- */
+  const modal = { product: null, index: 0, lastFocus: null };
+
+  function openModal(id) {
+    const p = PRODUCTS.find((x) => x.id === id);
+    if (!p) return;
+    modal.product = p;
+    modal.index = 0;
+    modal.lastFocus = document.activeElement;
+    renderModal();
+    $("#productModal").hidden = false;
+    document.body.classList.add("modal-open");
+    $(".modal__close").focus();
+  }
+
+  function closeModal() {
+    if (!modal.product) return;
+    $("#productModal").hidden = true;
+    document.body.classList.remove("modal-open");
+    modal.product = null;
+    if (modal.lastFocus) modal.lastFocus.focus();
+  }
+
+  function renderModal() {
+    const p = modal.product;
+    $("#modalTitle").textContent = p.name[lang];
+    $("#modalDesc").textContent = p.description[lang];
+    $("#modalPrice").innerHTML = `${fmt(p.price)} <small>/ ${escapeHtml(p.unit[lang])}</small>`;
+    const badge = $("#modalBadge");
+    badge.className = `badge badge--${p.status}`;
+    badge.textContent = t("status." + p.status);
+    $("#modalThumbs").innerHTML = p.images.map((src, i) =>
+      `<button type="button" data-thumb="${i}" aria-label="${i + 1}"><img src="${escapeHtml(src)}" alt=""></button>`).join("");
+    showImage(modal.index);
+    renderModalAdd();
+  }
+
+  function renderModalAdd() {
+    const q = cart[modal.product.id] || 0;
+    $("#modalAdd").textContent = q ? `${t("shop.added")} (${q})` : t("shop.add");
+  }
+
+  function showImage(i) {
+    const imgs = modal.product.images;
+    modal.index = (i + imgs.length) % imgs.length;
+    const img = $("#modalImage");
+    img.src = imgs[modal.index];
+    img.alt = `${modal.product.name[lang]} — ${modal.index + 1}/${imgs.length}`;
+    $$("#modalThumbs button").forEach((b, n) => b.classList.toggle("is-active", n === modal.index));
   }
 
   function cartItems() {
@@ -198,7 +258,46 @@ const CONFIG = {
       renderProducts();
     }));
 
-    $("#productGrid").addEventListener("click", (e) => {
+    // Կրկնակի սեղմում (համակարգիչ) և կրկնակի հպում (հեռախոս) → պատուհան
+    const grid = $("#productGrid");
+    grid.addEventListener("dblclick", (e) => {
+      const media = e.target.closest("[data-open]");
+      if (media) openModal(media.dataset.open);
+    });
+    let lastTap = { id: null, time: 0 };
+    grid.addEventListener("touchend", (e) => {
+      const media = e.target.closest("[data-open]");
+      if (!media) return;
+      const now = Date.now();
+      if (lastTap.id === media.dataset.open && now - lastTap.time < 350) {
+        e.preventDefault();
+        openModal(media.dataset.open);
+        lastTap = { id: null, time: 0 };
+      } else {
+        lastTap = { id: media.dataset.open, time: now };
+      }
+    });
+
+    const modalEl = $("#productModal");
+    modalEl.addEventListener("click", (e) => {
+      if (e.target === modalEl || e.target.closest("[data-modal-close]")) return closeModal();
+      const step = e.target.closest("[data-step]");
+      if (step) return showImage(modal.index + Number(step.dataset.step));
+      const thumb = e.target.closest("[data-thumb]");
+      if (thumb) return showImage(Number(thumb.dataset.thumb));
+    });
+    $("#modalAdd").addEventListener("click", () => {
+      changeQty(modal.product.id, 1);
+      toast(`${modal.product.name[lang]} — ${t("shop.added")}`);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (!modal.product) return;
+      if (e.key === "Escape") closeModal();
+      if (e.key === "ArrowRight") showImage(modal.index + 1);
+      if (e.key === "ArrowLeft") showImage(modal.index - 1);
+    });
+
+    grid.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-add]");
       if (!btn) return;
       changeQty(btn.dataset.add, 1);
