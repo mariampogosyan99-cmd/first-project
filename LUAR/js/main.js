@@ -62,7 +62,7 @@ const CONFIG = {
     $$("[data-i18n-label]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.i18nLabel)));
     $$(".lang button").forEach((b) => b.classList.toggle("is-active", b.dataset.lang === lang));
     renderProducts();
-    renderPicker();
+    renderCart();
     updateTotal();
     clearErrors();
     if (modal.product) renderModal();
@@ -110,30 +110,68 @@ const CONFIG = {
       </article>`).join("");
   }
 
-  /* ---------- Order picker ---------- */
-  function renderPicker() {
-    $("#orderItems").innerHTML = PRODUCTS.map((p) => `
-      <div class="picker__item${cart[p.id] ? " is-selected" : ""}" data-id="${p.id}">
+  /* ---------- Cart page (զամբյուղի էջ) ---------- */
+  function renderCart() {
+    const items = cartItems();
+    $("#cartEmpty").hidden = items.length > 0;
+    $("#cartFull").hidden = items.length === 0;
+    $("#cartItems").innerHTML = items.map(({ p, q }) => `
+      <li class="cart-item" data-id="${p.id}">
         <img src="${escapeHtml(p.images[0])}" alt="">
-        <span class="picker__name">${escapeHtml(p.name[lang])}
-          <small>${fmt(p.price)} / ${escapeHtml(p.unit[lang])}</small></span>
-        <span class="qty">
-          <button type="button" data-qty="-1" aria-label="−">−</button>
-          <output>${cart[p.id] || 0}</output>
-          <button type="button" data-qty="1" aria-label="+">+</button>
-        </span>
-      </div>`).join("");
+        <div class="cart-item__info">
+          <span class="cart-item__name">${escapeHtml(p.name[lang])}</span>
+          <small>${fmt(p.price)} / ${escapeHtml(p.unit[lang])}</small>
+          <button type="button" class="cart-item__remove" data-remove>✕ ${escapeHtml(t("cart.remove"))}</button>
+        </div>
+        <div class="cart-item__side">
+          <span class="qty">
+            <button type="button" data-qty="-1" aria-label="−">−</button>
+            <output>${q}</output>
+            <button type="button" data-qty="1" aria-label="+">+</button>
+          </span>
+          <strong class="cart-item__sum">${fmt(p.price * q)}</strong>
+        </div>
+      </li>`).join("");
+  }
+
+  const cartPage = { open: false, goShop: false };
+
+  function openCart() {
+    if (cartPage.open) return;
+    if (modal.product) closeModal();
+    cartPage.open = true;
+    renderCart();
+    $("#cartPage").hidden = false;
+    $("#cartPage").scrollTop = 0;
+    document.body.classList.add("cart-open", "modal-open");
+    // Նույն հասցեն, բայց հեռախոսի «Հետ» կոճակը կփակի զամբյուղը
+    try { history.pushState({ luarCart: true }, "", location.href); } catch (e) { /* ignore */ }
+    $(".cartpage__back").focus();
+  }
+
+  function hideCart() {
+    if (!cartPage.open) return;
+    cartPage.open = false;
+    $("#cartPage").hidden = true;
+    document.body.classList.remove("cart-open", "modal-open");
+    if (cartPage.goShop) {
+      cartPage.goShop = false;
+      // «Հետ»-ից հետո բրաուզերը վերականգնում է հին դիրքը, ուստի մի պահ սպասում ենք
+      setTimeout(() => $("#shop").scrollIntoView(), 30);
+    }
+  }
+
+  function closeCart(goShop) {
+    cartPage.goShop = !!goShop;
+    if (history.state && history.state.luarCart) history.back();   // → popstate → hideCart
+    else hideCart();
   }
 
   function changeQty(id, delta) {
     const q = Math.max(0, Math.min(99, (cart[id] || 0) + delta));
     if (q) cart[id] = q; else delete cart[id];
     saveCart();
-    const row = $(`.picker__item[data-id="${id}"]`);
-    if (row) {
-      $("output", row).textContent = q;
-      row.classList.toggle("is-selected", q > 0);
-    }
+    if (cartPage.open) renderCart();
     const btn = $(`[data-add="${id}"]`);
     if (btn) {
       btn.classList.toggle("is-added", q > 0);
@@ -165,7 +203,7 @@ const CONFIG = {
   function closeModal() {
     if (!modal.product) return;
     $("#productModal").hidden = true;
-    document.body.classList.remove("modal-open");
+    if (!cartPage.open) document.body.classList.remove("modal-open");
     modal.product = null;
     if (modal.lastFocus) modal.lastFocus.focus();
   }
@@ -207,6 +245,9 @@ const CONFIG = {
     const sum = items.reduce((s, { p, q }) => s + p.price * q, 0);
     const count = items.reduce((s, { q }) => s + q, 0);
     $("#orderTotal").textContent = fmt(sum);
+    const hc = $("#headerCartCount");
+    hc.hidden = count === 0;
+    hc.textContent = count;
     // Լողացող զամբյուղ
     const fab = $("#cartFab");
     const wasHidden = fab.hidden;
@@ -232,7 +273,7 @@ const CONFIG = {
     if (!pending) return;
     pending = null;
     $("#summaryModal").hidden = true;
-    if (!modal.product) document.body.classList.remove("modal-open");
+    if (!modal.product && !cartPage.open) document.body.classList.remove("modal-open");
   }
 
   function renderSummary() {
@@ -275,7 +316,8 @@ const CONFIG = {
     const el = $(`[data-err="${name}"]`);
     if (!el) return;
     el.textContent = key ? t(key) : "";
-    el.closest(".field").classList.toggle("has-error", !!key);
+    const field = el.closest(".field");
+    if (field) field.classList.toggle("has-error", !!key);
   }
   function clearErrors() { ["name", "phone", "items", "address", "date"].forEach((n) => setError(n, null)); }
 
@@ -375,6 +417,7 @@ const CONFIG = {
     });
     document.addEventListener("keydown", (e) => {
       if (pending) { if (e.key === "Escape") closeSummary(); return; }
+      if (cartPage.open) { if (e.key === "Escape") closeCart(); return; }
       if (!modal.product) return;
       if (e.key === "Escape") closeModal();
       if (e.key === "ArrowRight") showImage(modal.index + 1);
@@ -399,12 +442,39 @@ const CONFIG = {
     });
     $("#summaryConfirm").addEventListener("click", sendOrder);
 
-    // Զամբյուղի կոճակը թաքնվում է, երբ պատվերի ձևն արդեն էկրանին է
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(([entry]) => {
-        $("#cartFab").classList.toggle("is-away", entry.isIntersecting);
-      }, { threshold: 0.15 }).observe($("#order"));
-    }
+    // Լոգո → էջի ամենավերև (գլխամասը կպած է, ուստի #top-ը միայնակ չի աշխատում)
+    $(".brand").addEventListener("click", (e) => {
+      e.preventDefault();
+      closeMenu();
+      if (cartPage.open) closeCart();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    // Զամբյուղի էջ՝ բացել / փակել
+    document.addEventListener("click", (e) => {
+      const opener = e.target.closest("[data-open-cart]");
+      if (opener) { e.preventDefault(); closeMenu(); return openCart(); }
+      const closer = e.target.closest("[data-close-cart]");
+      if (closer) { e.preventDefault(); return closeCart(closer.hasAttribute("data-go-shop")); }
+      const cta = e.target.closest("[data-order-cta]");
+      if (cta && cartItems().length) { e.preventDefault(); openCart(); }
+    });
+    window.addEventListener("popstate", () => { if (cartPage.open) hideCart(); });
+
+    $("#cartItems").addEventListener("click", (e) => {
+      const row = e.target.closest(".cart-item");
+      if (!row) return;
+      const id = row.dataset.id;
+      if (e.target.closest("[data-remove]")) {
+        const p = PRODUCTS.find((x) => x.id === id);
+        changeQty(id, -(cart[id] || 0));
+        toast(`${p.name[lang]} — ${t("cart.removed")}`);
+      } else {
+        const btn = e.target.closest("[data-qty]");
+        if (btn) changeQty(id, Number(btn.dataset.qty));
+      }
+      setError("items", null);
+    });
 
     // Դասավորում ըստ գնի
     $("#sortSelect").addEventListener("change", (e) => {
@@ -418,13 +488,6 @@ const CONFIG = {
       changeQty(btn.dataset.add, 1);
       const p = PRODUCTS.find((x) => x.id === btn.dataset.add);
       toast(`${p.name[lang]} — ${t("shop.added")}`);
-    });
-
-    $("#orderItems").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-qty]");
-      if (!btn) return;
-      changeQty(btn.closest(".picker__item").dataset.id, Number(btn.dataset.qty));
-      setError("items", null);
     });
 
     const form = $("#orderForm");
@@ -448,15 +511,21 @@ const CONFIG = {
       const open = nav.classList.toggle("is-open");
       burger.setAttribute("aria-expanded", String(open));
     });
-    $$("a", nav).forEach((a) => a.addEventListener("click", () => {
-      nav.classList.remove("is-open");
-      burger.setAttribute("aria-expanded", "false");
-    }));
+    $$("a", nav).forEach((a) => a.addEventListener("click", closeMenu));
+  }
+
+  function closeMenu() {
+    $("#nav").classList.remove("is-open");
+    $("#burger").setAttribute("aria-expanded", "false");
   }
 
   /* ---------- Init ---------- */
   $("#year").textContent = new Date().getFullYear();
   $('input[name="date"]').min = todayISO();
+  try {
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    if (history.state && history.state.luarCart) history.replaceState(null, "", location.href);
+  } catch (e) { /* ignore */ }
   renderContacts();
   bindEvents();
   setLang(loadLang());

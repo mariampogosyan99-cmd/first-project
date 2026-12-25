@@ -37,10 +37,15 @@
         <a href="#about" data-i18n="nav.about">Մեր մասին</a>
         <a href="#process" data-i18n="nav.process">Պատրաստում</a>
         <a href="#shop" data-i18n="nav.shop">Տեսականի</a>
-        <a href="#order" data-i18n="nav.order">Պատվեր</a>
+        <a href="#" data-open-cart data-i18n="nav.cart">Զամբյուղ</a>
         <a href="#faq" data-i18n="nav.faq">Հարցեր</a>
         <a href="#contact" data-i18n="nav.contact">Կոնտակտներ</a>
       </nav>
+
+      <button type="button" class="header-cart" data-open-cart data-i18n-label="cart.fab" aria-label="Դիտել պատվերը">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8Zm4 0V6.5a3 3 0 0 1 6 0V8"/></svg>
+        <span class="header-cart__count" id="headerCartCount" hidden>0</span>
+      </button>
 
       <div class="lang" role="group" aria-label="Language">
         <button type="button" data-lang="hy" class="is-active">ՀԱՅ</button>
@@ -64,7 +69,7 @@
           <p class="hero__slogan">Finest handmade chocolate</p>
           <p class="hero__lead" data-i18n="hero.text">Շոկոլադապատ ելակներ և ձեռագործ կոնֆետներ՝ պատրաստված սիրով։</p>
           <div class="hero__actions">
-            <a href="#order" class="btn btn--dark" data-i18n="hero.cta">Պատվիրել</a>
+            <a href="#shop" class="btn btn--dark" data-order-cta data-i18n="hero.cta">Պատվիրել</a>
             <a href="#shop" class="btn btn--ghost" data-i18n="hero.cta2">Դիտել տեսականին</a>
           </div>
         </div>
@@ -140,77 +145,6 @@
         </div>
 
         <div class="grid" id="productGrid"><!-- լրացվում է js/main.js-ով՝ js/products.js-ի տվյալներից --></div>
-      </div>
-    </section>
-
-    <!-- ============ ORDER ============ -->
-    <section class="section section--cream" id="order">
-      <div class="container container--narrow">
-        <h2 class="section__title center" data-i18n="order.title">Գրանցել պատվեր</h2>
-        <p class="section__subtitle center" data-i18n="order.subtitle"></p>
-
-        <form class="order" id="orderForm" novalidate>
-          <div class="order__row">
-            <label class="field">
-              <span data-i18n="form.name">Անուն, ազգանուն</span>
-              <input type="text" name="name" autocomplete="name" required>
-              <small class="field__err" data-err="name"></small>
-            </label>
-            <label class="field">
-              <span data-i18n="form.phone">Հեռախոսահամար</span>
-              <input type="tel" name="phone" autocomplete="tel" placeholder="+374 __ ______" required>
-              <small class="field__err" data-err="phone"></small>
-            </label>
-          </div>
-
-          <label class="field">
-            <span data-i18n="form.email">Էլ․ փոստ</span>
-            <input type="email" name="email" autocomplete="email">
-          </label>
-
-          <fieldset class="field">
-            <legend data-i18n="form.products">Ընտրեք ապրանքները և քանակը</legend>
-            <div class="picker" id="orderItems"><!-- js --></div>
-            <small class="field__err" data-err="items"></small>
-          </fieldset>
-
-          <div class="order__row">
-            <label class="field">
-              <span data-i18n="form.date">Ցանկալի ամսաթիվ</span>
-              <input type="date" name="date">
-              <small class="field__err" data-err="date"></small>
-            </label>
-            <fieldset class="field">
-              <legend data-i18n="form.method">Ստացման եղանակ</legend>
-              <div class="radios">
-                <label><input type="radio" name="method" value="pickup" checked> <span data-i18n="form.pickup">Կվերցնեմ ինքս</span></label>
-                <label><input type="radio" name="method" value="delivery"> <span data-i18n="form.delivery">Առաքում</span></label>
-              </div>
-            </fieldset>
-          </div>
-
-          <label class="field" id="addressField" hidden>
-            <span data-i18n="form.address">Առաքման հասցե</span>
-            <input type="text" name="address" autocomplete="street-address">
-            <small class="field__err" data-err="address"></small>
-          </label>
-
-          <label class="field">
-            <span data-i18n="form.comment">Մեկնաբանություն</span>
-            <textarea name="comment" rows="3"></textarea>
-          </label>
-
-          <div class="order__total">
-            <span data-i18n="form.total">Ընդհանուր</span>
-            <strong id="orderTotal">0 ֏</strong>
-          </div>
-
-          <div class="order__actions">
-            <button type="submit" class="btn btn--dark" data-send="email" data-i18n="form.sendEmail">Ուղարկել էլ․ փոստով</button>
-            <button type="submit" class="btn btn--wa" data-send="whatsapp" data-i18n="form.sendWa">Ուղարկել WhatsApp-ով</button>
-          </div>
-          <p class="order__note" data-i18n="form.note"></p>
-        </form>
       </div>
     </section>
 
@@ -305,6 +239,99 @@
     </div>
   </div>
 
+  <!-- ============ CART PAGE (առանձին էջ, հասցեն չի փոխվում) ============ -->
+  <section class="cartpage" id="cartPage" role="dialog" aria-modal="true" aria-labelledby="cartTitle" hidden>
+    <div class="cartpage__bar">
+      <div class="container cartpage__bar-inner">
+        <button type="button" class="cartpage__back" data-close-cart>
+          <span aria-hidden="true">←</span> <span data-i18n="cart.back">Վերադառնալ տեսականուն</span>
+        </button>
+        <span class="logo-crop logo-crop--sm" role="img" aria-label="LUAR logo"></span>
+      </div>
+    </div>
+
+    <div class="container cartpage__inner">
+      <h2 class="section__title" id="cartTitle" data-i18n="cart.title">Զամբյուղ</h2>
+
+      <!-- Դատարկ զամբյուղ -->
+      <div class="cart-empty" id="cartEmpty" hidden>
+        <img src="images/ring.svg" alt="" class="cart-empty__ring">
+        <p class="cart-empty__title" data-i18n="cart.empty">Զամբյուղը դատարկ է</p>
+        <p class="cart-empty__text" data-i18n="cart.emptyText"></p>
+        <button type="button" class="btn btn--dark" data-close-cart data-go-shop data-i18n="hero.cta2">Դիտել տեսականին</button>
+      </div>
+
+      <div class="cartpage__grid" id="cartFull">
+        <!-- Ընտրված ապրանքներ -->
+        <div class="cartpage__items">
+          <ul class="cart-list" id="cartItems"><!-- js --></ul>
+          <small class="field__err" data-err="items"></small>
+          <div class="order__total">
+            <span data-i18n="form.total">Ընդհանուր</span>
+            <strong id="orderTotal">0 ֏</strong>
+          </div>
+          <button type="button" class="cartpage__more" data-close-cart data-go-shop>
+            + <span data-i18n="cart.more">Ավելացնել այլ ապրանքներ</span>
+          </button>
+        </div>
+
+        <!-- Պատվերի ձև -->
+        <form class="order" id="orderForm" novalidate>
+          <h3 class="order__heading" data-i18n="order.title">Գրանցել պատվեր</h3>
+          <div class="order__row">
+            <label class="field">
+              <span data-i18n="form.name">Անուն, ազգանուն</span>
+              <input type="text" name="name" autocomplete="name" required>
+              <small class="field__err" data-err="name"></small>
+            </label>
+            <label class="field">
+              <span data-i18n="form.phone">Հեռախոսահամար</span>
+              <input type="tel" name="phone" autocomplete="tel" placeholder="+374 __ ______" required>
+              <small class="field__err" data-err="phone"></small>
+            </label>
+          </div>
+
+          <label class="field">
+            <span data-i18n="form.email">Էլ․ փոստ</span>
+            <input type="email" name="email" autocomplete="email">
+          </label>
+
+          <div class="order__row">
+            <label class="field">
+              <span data-i18n="form.date">Ցանկալի ամսաթիվ</span>
+              <input type="date" name="date">
+              <small class="field__err" data-err="date"></small>
+            </label>
+            <fieldset class="field">
+              <legend data-i18n="form.method">Ստացման եղանակ</legend>
+              <div class="radios">
+                <label><input type="radio" name="method" value="pickup" checked> <span data-i18n="form.pickup">Կվերցնեմ ինքս</span></label>
+                <label><input type="radio" name="method" value="delivery"> <span data-i18n="form.delivery">Առաքում</span></label>
+              </div>
+            </fieldset>
+          </div>
+
+          <label class="field" id="addressField" hidden>
+            <span data-i18n="form.address">Առաքման հասցե</span>
+            <input type="text" name="address" autocomplete="street-address">
+            <small class="field__err" data-err="address"></small>
+          </label>
+
+          <label class="field">
+            <span data-i18n="form.comment">Մեկնաբանություն</span>
+            <textarea name="comment" rows="3"></textarea>
+          </label>
+
+          <div class="order__actions">
+            <button type="submit" class="btn btn--dark" data-send="email" data-i18n="form.sendEmail">Ուղարկել էլ․ փոստով</button>
+            <button type="submit" class="btn btn--wa" data-send="whatsapp" data-i18n="form.sendWa">Ուղարկել WhatsApp-ով</button>
+          </div>
+          <p class="order__note" data-i18n="form.note"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ ORDER SUMMARY (ուղարկելուց առաջ) ============ -->
   <div class="modal" id="summaryModal" role="dialog" aria-modal="true" aria-labelledby="summaryTitle" hidden>
     <div class="modal__box summary">
@@ -324,7 +351,7 @@
   </div>
 
   <!-- ============ FLOATING CART ============ -->
-  <a href="#order" class="cart-fab" id="cartFab" data-i18n-label="cart.fab" aria-label="Դիտել պատվերը" hidden>
+  <a href="#" class="cart-fab" id="cartFab" data-open-cart data-i18n-label="cart.fab" aria-label="Դիտել պատվերը" hidden>
     <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8Zm4 0V6.5a3 3 0 0 1 6 0V8"/></svg>
     <span class="cart-fab__count" id="cartCount">0</span>
     <span class="cart-fab__total" id="cartTotal"></span>
