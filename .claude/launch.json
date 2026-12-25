@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "luar",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["LUAR/server.js"],
+      "port": 4000
+    }
+  ]
+}

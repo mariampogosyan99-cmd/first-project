@@ -3,9 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="LUAR — Finest handmade chocolate. Շոկոլադապատ ելակներ և ձեռագործ կոնֆետներ։">
+  <meta name="description" content="LUAR — Finest handmade chocolate. Շոկոլադապատ ելակներ, ձեռագործ կոնֆետներ, ֆրանսիական մադլեններ։ Պատվերներ WhatsApp-ով և էլ․ փոստով։">
+  <meta name="theme-color" content="#fdfcfa">
   <title>LUAR — Ձեռագործ շոկոլադ</title>
   <link rel="icon" href="images/ring.svg" type="image/svg+xml">
+
+  <!-- Կիսվելու նախադիտում (WhatsApp, Telegram, Facebook, Viber)։
+       Աշխատում է, երբ կայքն առցանց է։ Եթե հասցեն փոխվի, փոխեք og:url-ը և og:image-ը։ -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="LUAR">
+  <meta property="og:title" content="LUAR — Finest handmade chocolate">
+  <meta property="og:description" content="Շոկոլադապատ ելակներ, ձեռագործ կոնֆետներ, ֆրանսիական մադլեններ՝ պատրաստված բարձրակարգ հումքից։ Պատվիրեք առցանց։">
+  <meta property="og:url" content="https://mariampogosyan99-cmd.github.io/first-project/LUAR/">
+  <meta property="og:image" content="https://mariampogosyan99-cmd.github.io/first-project/LUAR/images/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="LUAR — շոկոլադապատ ելակներ սպիտակ շոկոլադով">
+  <meta property="og:locale" content="hy_AM">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -23,6 +38,7 @@
         <a href="#process" data-i18n="nav.process">Պատրաստում</a>
         <a href="#shop" data-i18n="nav.shop">Տեսականի</a>
         <a href="#order" data-i18n="nav.order">Պատվեր</a>
+        <a href="#faq" data-i18n="nav.faq">Հարցեր</a>
         <a href="#contact" data-i18n="nav.contact">Կոնտակտներ</a>
       </nav>
 
@@ -114,6 +130,15 @@
           <button type="button" class="filter" data-filter="madeleines" data-i18n="filter.madeleines">Ֆրանսիական մադլեններ</button>
         </div>
 
+        <div class="sortbar">
+          <label for="sortSelect" data-i18n="shop.sort">Դասավորել</label>
+          <select id="sortSelect">
+            <option value="default" data-i18n="sort.default">Լռելյայն</option>
+            <option value="asc" data-i18n="sort.asc">Գինը՝ աճման կարգով</option>
+            <option value="desc" data-i18n="sort.desc">Գինը՝ նվազման կարգով</option>
+          </select>
+        </div>
+
         <div class="grid" id="productGrid"><!-- լրացվում է js/main.js-ով՝ js/products.js-ի տվյալներից --></div>
       </div>
     </section>
@@ -189,6 +214,40 @@
       </div>
     </section>
 
+    <!-- ============ FAQ ============ -->
+    <section class="section section--cream" id="faq">
+      <div class="container container--narrow">
+        <h2 class="section__title center" data-i18n="faq.title">Հաճախ տրվող հարցեր</h2>
+        <p class="section__subtitle center" data-i18n="faq.subtitle"></p>
+        <div class="faq">
+          <details class="faq__item" open>
+            <summary data-i18n="faq.q1"></summary>
+            <p data-i18n="faq.a1"></p>
+          </details>
+          <details class="faq__item">
+            <summary data-i18n="faq.q2"></summary>
+            <p data-i18n="faq.a2"></p>
+          </details>
+          <details class="faq__item">
+            <summary data-i18n="faq.q3"></summary>
+            <p data-i18n="faq.a3"></p>
+          </details>
+          <details class="faq__item">
+            <summary data-i18n="faq.q4"></summary>
+            <p data-i18n="faq.a4"></p>
+          </details>
+          <details class="faq__item">
+            <summary data-i18n="faq.q5"></summary>
+            <p data-i18n="faq.a5"></p>
+          </details>
+          <details class="faq__item">
+            <summary data-i18n="faq.q6"></summary>
+            <p data-i18n="faq.a6"></p>
+          </details>
+        </div>
+      </div>
+    </section>
+
     <!-- ============ CONTACT ============ -->
     <section class="section" id="contact">
       <div class="container">
@@ -245,6 +304,31 @@
       </div>
     </div>
   </div>
+
+  <!-- ============ ORDER SUMMARY (ուղարկելուց առաջ) ============ -->
+  <div class="modal" id="summaryModal" role="dialog" aria-modal="true" aria-labelledby="summaryTitle" hidden>
+    <div class="modal__box summary">
+      <button type="button" class="modal__close" data-summary-close data-i18n-label="modal.close" aria-label="Փակել">✕</button>
+      <h3 class="modal__title" id="summaryTitle" data-i18n="summary.title">Ստուգեք պատվերը</h3>
+      <p class="summary__sub" data-i18n="summary.subtitle"></p>
+      <h4 class="summary__h" data-i18n="summary.items">Ապրանքներ</h4>
+      <ul class="summary__items" id="summaryItems"></ul>
+      <div class="summary__total"><span data-i18n="form.total">Ընդհանուր</span><strong id="summaryTotal"></strong></div>
+      <h4 class="summary__h" data-i18n="summary.details">Մանրամասներ</h4>
+      <dl class="summary__details" id="summaryDetails"></dl>
+      <div class="summary__actions">
+        <button type="button" class="btn btn--ghost" data-summary-close data-i18n="summary.edit">Խմբագրել</button>
+        <button type="button" class="btn btn--dark" id="summaryConfirm" data-i18n="summary.confirm">Հաստատել և ուղարկել</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ FLOATING CART ============ -->
+  <a href="#order" class="cart-fab" id="cartFab" data-i18n-label="cart.fab" aria-label="Դիտել պատվերը" hidden>
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8Zm4 0V6.5a3 3 0 0 1 6 0V8"/></svg>
+    <span class="cart-fab__count" id="cartCount">0</span>
+    <span class="cart-fab__total" id="cartTotal"></span>
+  </a>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

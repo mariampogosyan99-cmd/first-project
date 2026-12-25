@@ -17,15 +17,32 @@ const CONFIG = {
   const I18N = window.LUAR_I18N;
   const PRODUCTS = window.LUAR_PRODUCTS || [];
   const LANGS = ["hy", "en", "ru"];
-  const cart = {};            // { productId: quantity }
+  const cart = loadCart();    // { productId: quantity } — պահպանվում է էջը թարմացնելուց հետո
   let lang = "hy";
   let filter = "all";
+  let sort = "default";       // "default" | "asc" | "desc"
 
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const t = (key) => (I18N[lang] && I18N[lang][key]) || I18N.hy[key] || key;
   const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " " + t("currency");
   const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  /* ---------- Cart storage ---------- */
+  function loadCart() {
+    const out = {};
+    try {
+      const saved = JSON.parse(localStorage.getItem("luar-cart") || "{}");
+      (window.LUAR_PRODUCTS || []).forEach((p) => {
+        const q = Number(saved[p.id]);
+        if (Number.isInteger(q) && q > 0 && q < 100) out[p.id] = q;
+      });
+    } catch (e) { /* ignore */ }
+    return out;
+  }
+  function saveCart() {
+    try { localStorage.setItem("luar-cart", JSON.stringify(cart)); } catch (e) { /* ignore */ }
+  }
 
   /* ---------- Language ---------- */
   function loadLang() {
@@ -49,6 +66,7 @@ const CONFIG = {
     updateTotal();
     clearErrors();
     if (modal.product) renderModal();
+    if (pending) renderSummary();
   }
 
   /* ---------- Contacts ---------- */
@@ -69,6 +87,8 @@ const CONFIG = {
   function renderProducts() {
     const grid = $("#productGrid");
     const list = PRODUCTS.filter((p) => filter === "all" || categoriesOf(p).includes(filter));
+    if (sort === "asc") list.sort((a, b) => a.price - b.price);
+    if (sort === "desc") list.sort((a, b) => b.price - a.price);
     grid.innerHTML = list.map((p, i) => `
       <article class="card" style="animation-delay:${i * 60}ms">
         <div class="card__media" data-open="${p.id}" title="${escapeHtml(t("shop.hint"))}">
@@ -108,6 +128,7 @@ const CONFIG = {
   function changeQty(id, delta) {
     const q = Math.max(0, Math.min(99, (cart[id] || 0) + delta));
     if (q) cart[id] = q; else delete cart[id];
+    saveCart();
     const row = $(`.picker__item[data-id="${id}"]`);
     if (row) {
       $("output", row).textContent = q;
@@ -182,9 +203,71 @@ const CONFIG = {
   }
 
   function updateTotal() {
-    const sum = cartItems().reduce((s, { p, q }) => s + p.price * q, 0);
+    const items = cartItems();
+    const sum = items.reduce((s, { p, q }) => s + p.price * q, 0);
+    const count = items.reduce((s, { q }) => s + q, 0);
     $("#orderTotal").textContent = fmt(sum);
+    // Լողացող զամբյուղ
+    const fab = $("#cartFab");
+    const wasHidden = fab.hidden;
+    fab.hidden = count === 0;
+    $("#cartCount").textContent = count;
+    $("#cartTotal").textContent = fmt(sum);
+    if (!wasHidden && count) { fab.classList.remove("is-bump"); void fab.offsetWidth; fab.classList.add("is-bump"); }
     return sum;
+  }
+
+  /* ---------- Order summary (ուղարկելուց առաջ) ---------- */
+  let pending = null;   // { data, via }
+
+  function openSummary(data, via) {
+    pending = { data, via };
+    renderSummary();
+    $("#summaryModal").hidden = false;
+    document.body.classList.add("modal-open");
+    $("#summaryConfirm").focus();
+  }
+
+  function closeSummary() {
+    if (!pending) return;
+    pending = null;
+    $("#summaryModal").hidden = true;
+    if (!modal.product) document.body.classList.remove("modal-open");
+  }
+
+  function renderSummary() {
+    const { data, via } = pending;
+    $("#summaryItems").innerHTML = cartItems().map(({ p, q }) => `
+      <li><img src="${escapeHtml(p.images[0])}" alt="">
+        <span>${escapeHtml(p.name[lang])}<small>${escapeHtml(p.unit[lang])} × ${q}</small></span>
+        <strong>${fmt(p.price * q)}</strong></li>`).join("");
+    $("#summaryTotal").textContent = fmt(updateTotal());
+    const rows = [
+      [t("msg.name"), data.name],
+      [t("msg.phone"), data.phone],
+      [t("msg.email"), data.email],
+      [t("msg.date"), data.date],
+      [t("msg.method"), t(data.method === "delivery" ? "form.delivery" : "form.pickup")],
+      [t("msg.address"), data.method === "delivery" ? data.address : ""],
+      [t("msg.comment"), data.comment],
+      [t("summary.via"), t(via === "whatsapp" ? "summary.viaWa" : "summary.viaEmail")]
+    ].filter(([, v]) => v);
+    $("#summaryDetails").innerHTML = rows.map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd>`).join("");
+    const btn = $("#summaryConfirm");
+    btn.classList.toggle("btn--wa", via === "whatsapp");
+    btn.classList.toggle("btn--dark", via !== "whatsapp");
+  }
+
+  function sendOrder() {
+    const { data, via } = pending;
+    const text = buildMessage(data);
+    closeSummary();
+    if (via === "whatsapp") {
+      window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+    } else {
+      window.location.href = `mailto:${CONFIG.email}?subject=${encodeURIComponent(t("msg.subject") + " — " + data.name)}&body=${encodeURIComponent(text)}`;
+    }
+    toast(t("summary.sent"));
   }
 
   /* ---------- Validation ---------- */
@@ -291,10 +374,42 @@ const CONFIG = {
       toast(`${modal.product.name[lang]} — ${t("shop.added")}`);
     });
     document.addEventListener("keydown", (e) => {
+      if (pending) { if (e.key === "Escape") closeSummary(); return; }
       if (!modal.product) return;
       if (e.key === "Escape") closeModal();
       if (e.key === "ArrowRight") showImage(modal.index + 1);
       if (e.key === "ArrowLeft") showImage(modal.index - 1);
+    });
+
+    // Մատով սահեցում (swipe) պատուհանի նկարի վրա
+    const stage = $(".modal__stage");
+    let touchX = null;
+    stage.addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+    stage.addEventListener("touchend", (e) => {
+      if (touchX === null || !modal.product) return;
+      const dx = e.changedTouches[0].clientX - touchX;
+      touchX = null;
+      if (Math.abs(dx) > 40) showImage(modal.index + (dx < 0 ? 1 : -1));
+    });
+
+    // Պատվերի ամփոփում
+    const summaryEl = $("#summaryModal");
+    summaryEl.addEventListener("click", (e) => {
+      if (e.target === summaryEl || e.target.closest("[data-summary-close]")) closeSummary();
+    });
+    $("#summaryConfirm").addEventListener("click", sendOrder);
+
+    // Զամբյուղի կոճակը թաքնվում է, երբ պատվերի ձևն արդեն էկրանին է
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([entry]) => {
+        $("#cartFab").classList.toggle("is-away", entry.isIntersecting);
+      }, { threshold: 0.15 }).observe($("#order"));
+    }
+
+    // Դասավորում ըստ գնի
+    $("#sortSelect").addEventListener("change", (e) => {
+      sort = e.target.value;
+      renderProducts();
     });
 
     grid.addEventListener("click", (e) => {
@@ -324,13 +439,8 @@ const CONFIG = {
         if (firstErr) firstErr.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
-      const text = buildMessage(data);
-      const via = e.submitter && e.submitter.dataset.send;
-      if (via === "whatsapp") {
-        window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
-      } else {
-        window.location.href = `mailto:${CONFIG.email}?subject=${encodeURIComponent(t("msg.subject") + " — " + data.name)}&body=${encodeURIComponent(text)}`;
-      }
+      const via = (e.submitter && e.submitter.dataset.send) || "email";
+      openSummary(data, via);
     });
 
     const burger = $("#burger"), nav = $("#nav");
